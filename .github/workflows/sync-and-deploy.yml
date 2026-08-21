@@ -1,0 +1,36 @@
+name: Sync Riot Data and Deploy
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: {group: riot-sync, cancel-in-progress: false}
+jobs:
+  sync:
+    if: github.event_name != 'schedule' || vars.SYNC_SCHEDULE_DISABLED != 'true'
+    environment: {name: github-pages, url: '${{ steps.deployment.outputs.page_url }}'}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm install
+      - name: Synchronize enabled accounts
+        run: npm run sync
+        env: {RIOT_API_KEY: '${{ secrets.RIOT_API_KEY }}'}
+      - run: npm test && npm run lint && npm run typecheck && npm run build
+      - name: Commit persistent data
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add config/accounts.json data public/data
+          git diff --cached --quiet || git commit -m "chore(data): sync Riot statistics"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: dist}
+      - id: deployment
+        uses: actions/deploy-pages@v4
