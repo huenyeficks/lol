@@ -1,0 +1,39 @@
+name: Add Riot Account
+on:
+  workflow_dispatch:
+    inputs:
+      game_name: {description: Game Name, required: true, type: string}
+      tag_line: {description: Tag Line, required: true, type: string}
+      platform: {description: Platform, required: true, type: choice, options: [EUW1, EUN1, NA1, KR, BR1, JP1, LA1, LA2, OC1, TR1, RU]}
+      region: {description: Regional Route, required: true, type: choice, options: [EUROPE, AMERICAS, ASIA, SEA]}
+      label: {description: Personal Label, required: true, type: string}
+permissions: {contents: write, pages: write, id-token: write}
+jobs:
+  add:
+    environment: {name: github-pages, url: '${{ steps.deployment.outputs.page_url }}'}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm install
+      - name: Validate and add account
+        run: npm run add-account -- "$GAME_NAME" "$TAG_LINE" "$PLATFORM" "$REGION" "$LABEL"
+        env: {RIOT_API_KEY: '${{ secrets.RIOT_API_KEY }}', GAME_NAME: '${{ inputs.game_name }}', TAG_LINE: '${{ inputs.tag_line }}', PLATFORM: '${{ inputs.platform }}', REGION: '${{ inputs.region }}', LABEL: '${{ inputs.label }}'}
+      - run: npm run sync && npm test && npm run lint && npm run typecheck && npm run build
+        env: {RIOT_API_KEY: '${{ secrets.RIOT_API_KEY }}'}
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add config data public/data
+          git commit -m "chore(accounts): add $LABEL#$TAG_LINE"
+          git push
+          echo "## Account added successfully" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Riot ID:** $GAME_NAME#$TAG_LINE  " >> "$GITHUB_STEP_SUMMARY"
+          echo "**Label:** $LABEL · **Platform:** $PLATFORM" >> "$GITHUB_STEP_SUMMARY"
+        env: {GAME_NAME: '${{ inputs.game_name }}', TAG_LINE: '${{ inputs.tag_line }}', PLATFORM: '${{ inputs.platform }}', LABEL: '${{ inputs.label }}'}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: dist}
+      - id: deployment
+        uses: actions/deploy-pages@v4

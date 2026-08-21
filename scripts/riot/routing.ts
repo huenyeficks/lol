@@ -1,0 +1,5 @@
+const platforms=['BR1','EUN1','EUW1','JP1','KR','LA1','LA2','NA1','OC1','PH2','RU','SG2','TH2','TR1','TW2','VN2'] as const;
+export type Platform=typeof platforms[number]; export type Region='EUROPE'|'AMERICAS'|'ASIA'|'SEA';
+export function platformHost(p:string){const v=p.toUpperCase();if(!platforms.includes(v as Platform))throw new Error(`Unsupported platform: ${p}`);return `https://${v.toLowerCase()}.api.riotgames.com`}
+export function regionalHost(r:string){const v=r.toUpperCase();if(!['EUROPE','AMERICAS','ASIA','SEA'].includes(v))throw new Error(`Unsupported regional route: ${r}`);return `https://${v.toLowerCase()}.api.riotgames.com`}
+export function validateRoute(p:string,r:string){platformHost(p);regionalHost(r);const expected:Record<string,Region>={EUW1:'EUROPE',EUN1:'EUROPE',TR1:'EUROPE',RU:'EUROPE',NA1:'AMERICAS',BR1:'AMERICAS',LA1:'AMERICAS',LA2:'AMERICAS',KR:'ASIA',JP1:'ASIA',OC1:'SEA',PH2:'SEA',SG2:'SEA',TH2:'SEA',TW2:'SEA',VN2:'SEA'};if(expected[p.toUpperCase()]!==r.toUpperCase())throw new Error(`${p} belongs to ${expected[p.toUpperCase()]}`)}
